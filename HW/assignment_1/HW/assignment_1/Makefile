@@ -1,13 +1,22 @@
+CC = gcc
+FASM = fasm
+CFLAGS = -m32 -std=c11 -O2 -Wall -Wextra -Wpedantic -fno-pie
+LDFLAGS = -m32 -no-pie -Wl,-z,noexecstack
+
+.PHONY: all test clean
 all: homework_exe
 
 homework_exe: main.o hw.o
-	gcc -m32 main.o hw.o -o homework_exe
+	$(CC) $(LDFLAGS) main.o hw.o -o $@
 
 main.o: main.c
-	gcc -m32 -c main.c -o main.o
+	$(CC) $(CFLAGS) -c $< -o $@
 
 hw.o: hw.asm
-	fasm hw.asm hw.o
+	$(FASM) $< $@
+
+test: homework_exe
+	./homework_exe
 
 clean:
 	rm -f homework_exe main.o hw.o

@@ -7,42 +7,36 @@ public count_primes
 public get_odds
 public count_ends_with_1
 
-section '.text' executable
-
 extrn malloc
 extrn rand
+
+; Очередь: size (dword), capacity (dword), затем capacity чисел int.
+; Аргументы и результат соответствуют C i386 ABI; EBX/ESI/EDI сохраняются.
+section '.text' executable
 
 init_queue:
     push ebp
     mov ebp, esp
-    push ebx
-
-    mov eax, [ebp+8]     ; initial_capacity
-    mov ecx, eax
-    shl ecx, 2
-    add ecx, 8
-
-    push ecx            ; argument for malloc
-    call malloc
-    add esp, 4
-
+    mov eax, [ebp+8]
     test eax, eax
-    jz .error
-
-    mov ebx, eax        ; addr of allocated region
-    mov dword [ebx], 0       ; size = 0
+    js .error
+    ; 8 + capacity*4 должно помещаться в 32-битный size_t.
+    cmp eax, 1073741821
+    ja .error
+    lea eax, [eax*4+8]
+    and esp, -16
+    sub esp, 12
+    push eax
+    call malloc                 ; ESP выровнен на 16 байт перед call
+    test eax, eax
+    jz .done
+    mov dword [eax], 0
     mov edx, [ebp+8]
-    mov [ebx+4], edx    ; capacity = initial_capacity
-
-    mov eax, ebx
-    pop ebx
-    mov esp, ebp
-    pop ebp
-    ret
-
+    mov [eax+4], edx
+    jmp .done
 .error:
     xor eax, eax
-    pop ebx
+.done:
     mov esp, ebp
     pop ebp
     ret
@@ -50,191 +44,190 @@ init_queue:
 add_to_end:
     push ebp
     mov ebp, esp
-    mov ebx, [ebp+8]    ; queue
-    mov ecx, [ebp+12]   ; value
-
-    test ebx, ebx
-    jz .err
-
-    mov eax, [ebx]      ; size
-    mov edx, [ebx+4]    ; capacity
-    cmp eax, edx
-    jge .err            ; queue full
-
-    mov eax, [ebx]
-    shl eax, 2
-    add eax, 8
-    mov [ebx + eax], ecx
-    inc dword [ebx]
-    xor eax, eax        ; return 0 on success
+    mov edx, [ebp+8]
+    test edx, edx
+    jz .error
+    mov eax, [edx]
+    cmp eax, [edx+4]
+    jae .error
+    mov ecx, [ebp+12]
+    mov [edx+8+eax*4], ecx
+    inc dword [edx]
+    xor eax, eax
     jmp .done
-.err:
+.error:
     mov eax, -1
 .done:
-    mov esp, ebp
     pop ebp
     ret
 
 remove_from_start:
     push ebp
     mov ebp, esp
-    mov ebx, [ebp+8]
-
-    test ebx, ebx
+    mov edx, [ebp+8]
+    test edx, edx
     jz .empty
-
-    mov eax, [ebx]
-    cmp eax, 0
+    cmp dword [edx], 0
     je .empty
-
     mov ecx, 1
 .loop:
-    mov edx, [ebx + 8 + ecx*4]
-    mov [ebx + 8 + (ecx-1)*4], edx
+    ; Проверяем границу ДО чтения: singleton не читает второй элемент.
+    cmp ecx, [edx]
+    jae .removed
+    mov eax, [edx+8+ecx*4]
+    mov [edx+4+ecx*4], eax
     inc ecx
-    mov eax, [ebx]
-    cmp ecx, eax
-    jl .loop
-
-    dec dword [ebx]
+    jmp .loop
+.removed:
+    dec dword [edx]
     xor eax, eax
     jmp .done
 .empty:
     mov eax, -1
 .done:
-    mov esp, ebp
     pop ebp
     ret
 
 fill_random:
     push ebp
     mov ebp, esp
-    mov ebx, [ebp+8]    ; queue
-
-    test ebx, ebx
-    jz .done
-
-    mov ecx, [ebx+4]    ; use capacity to fill
-    xor edi, edi        ; index
-.loop:
-    cmp edi, ecx
-    jge .done
-    call rand
-    mov [ebx + 8 + edi*4], eax
-    inc edi
-    jmp .loop
-.done:
-    mov dword [ebx], ecx ; update size to capacity
-    xor eax, eax
-    mov esp, ebp
-    pop ebp
-    ret
-
-count_primes:
-    push ebp
-    mov ebp, esp
-    sub esp, 4           ; local count
-    mov dword [ebp-4], 0
-
+    push ebx
+    push esi
     mov ebx, [ebp+8]
     test ebx, ebx
-    jz .done
-
-    mov ecx, [ebx]       ; size
-    xor edi, edi        ; index
-.next_val:
-    cmp edi, ecx
-    jge .done
-    mov edx, [ebx + 8 + edi*4]
-    cmp edx, 1
-    jle .not_prime
-    mov esi, 2
-.prime_loop:
-    mov eax, esi
-    imul eax, eax
-    cmp eax, edx
-    jg .is_prime
-    mov eax, edx
-    xor edx, edx
-    idiv esi
-    cmp edx, 0
-    je .not_prime
+    jz .error
+    xor esi, esi
+    and esp, -16
+.loop:
+    ; rand может менять EAX/ECX/EDX; индекс хранится в сохранённом ESI.
+    cmp esi, [ebx+4]
+    jae .filled
+    call rand
+    mov [ebx+8+esi*4], eax
     inc esi
-    jmp .prime_loop
-.is_prime:
-    inc dword [ebp-4]
-    jmp .next_val
-.not_prime:
-    inc edi
-    jmp .next_val
+    jmp .loop
+.filled:
+    mov [ebx], esi
+    xor eax, eax
+    jmp .done
+.error:
+    mov eax, -1
 .done:
-    mov eax, [ebp-4]
-    mov esp, ebp
-    add esp, 4
+    lea esp, [ebp-8]
+    pop esi
+    pop ebx
     pop ebp
     ret
 
 get_odds:
     push ebp
     mov ebp, esp
-    mov ebx, [ebp+8]    ; queue
-    mov esi, [ebp+12]   ; out_list
-
+    push ebx
+    push esi
+    mov ebx, [ebp+8]
+    mov esi, [ebp+12]
+    xor eax, eax
     test ebx, ebx
-    jz .done_0
-
-    mov ecx, [ebx]      ; size
-    xor eax, eax        ; count
-    xor edi, edi        ; index
+    jz .done
+    test esi, esi
+    jz .done
+    xor ecx, ecx
 .loop:
-    cmp edi, ecx
-    jge .done
-    mov edx, [ebx + 8 + edi*4]
-    test edx, 1          ; check if odd
+    cmp ecx, [ebx]
+    jae .done
+    mov edx, [ebx+8+ecx*4]
+    test edx, 1                 ; Работает и для отрицательных нечётных.
     jz .next
-    mov edx, eax
-    shl edx, 2
-    mov edi, [ebx + 8 + edi*4]
-    mov [esi + edx], edi
+    mov [esi+eax*4], edx
     inc eax
 .next:
-    inc edi
+    inc ecx
     jmp .loop
 .done:
-    mov eax, eax        ; return count
-    mov esp, ebp
-    pop ebp
-    ret
-.done_0:
-    mov eax, 0
-    mov esp, ebp
+    pop esi
+    pop ebx
     pop ebp
     ret
 
 count_ends_with_1:
     push ebp
     mov ebp, esp
+    push ebx
+    push esi
+    push edi
+    mov ebx, [ebp+8]
+    xor esi, esi               ; число совпадений
+    test ebx, ebx
+    jz .done
+    xor ecx, ecx
+    mov edi, 10
+.loop:
+    cmp ecx, [ebx]
+    jae .done
+    mov eax, [ebx+8+ecx*4]
+    cdq
+    idiv edi
+    ; Последняя цифра модуля: -1, -11 также подходят. Не берём abs(INT_MIN).
+    cmp edx, 1
+    je .match
+    cmp edx, -1
+    jne .next
+.match:
+    inc esi
+.next:
+    inc ecx
+    jmp .loop
+.done:
+    mov eax, esi
+    pop edi
+    pop esi
+    pop ebx
+    pop ebp
+    ret
+
+count_primes:
+    push ebp
+    mov ebp, esp
+    push ebx
+    push esi
+    push edi
+    sub esp, 4                 ; [ebp-16] = число простых
+    mov dword [ebp-16], 0
     mov ebx, [ebp+8]
     test ebx, ebx
     jz .done
-
-    mov ecx, [ebx]
-    xor eax, eax
-    xor edi, edi
-.loop:
-    cmp edi, ecx
-    jge .done
-    mov edx, [ebx + 8 + edi*4]
-    mov esi, 10
+    xor esi, esi
+.next_value:
+    cmp esi, [ebx]
+    jae .done
+    mov edi, [ebx+8+esi*4]
+    cmp edi, 2
+    jl .next
+    mov ecx, 2
+.trial:
+    mov eax, edi
     xor edx, edx
-    div esi
-    cmp edx, 1
-    jne .next
-    inc eax
+    div ecx
+    ; d > n/d эквивалентно d*d > n, но без переполнения квадрата.
+    cmp ecx, eax
+    ja .prime
+    test edx, edx
+    jz .next
+    inc ecx
+    jmp .trial
+.prime:
+    inc dword [ebp-16]
 .next:
-    inc edi
-    jmp .loop
+    inc esi
+    jmp .next_value
 .done:
-    mov esp, ebp
+    mov eax, [ebp-16]
+    add esp, 4
+    pop edi
+    pop esi
+    pop ebx
     pop ebp
     ret
+
+; Сообщаем линкеру, что исполняемый стек не требуется.
+section '.note.GNU-stack'
