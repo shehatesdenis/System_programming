@@ -20,31 +20,31 @@ _start:
     inc rdi
     loop .fill
 
-    lea r12,[buf]           ; указатель на текущий символ
-    mov r13,K               ; счётчик строк
+    lea r12,[buf]
+    mov r13,K
 
 .row:
-    mov r14,M               ; счётчик колонок
+    mov r14,M
 
 .col:
-    mov eax,1               ; write(1, r12, 1) - один символ
+    mov eax,1
     mov edi,1
     mov rsi,r12
     mov edx,1
     syscall
 
-    inc r12                 ; следующий символ в памяти
+    inc r12
     dec r14
-    jnz .col                ; пока не вывели M символов
+    jnz .col
 
-    mov eax,1               ; перевод строки
+    mov eax,1
     mov edi,1
     lea rsi,[nl]
     mov edx,1
     syscall
 
     dec r13
-    jnz .row                ; пока не вывели K строк
+    jnz .row
 
     mov eax,60
     xor edi,edi

@@ -18,21 +18,21 @@ _start:
     inc rdi
     loop .fill
 
-    xor r13,r13             ; сколько символов уже выведено (смещение в buf)
-    xor r12,r12             ; длина текущей строки
+    xor r13,r13
+    xor r12,r12
 
 .tri:
-    inc r12                 ; 1, 2, 3, ...
+    inc r12
 
-    mov eax,1               ; write(1, buf+r13, r12)
+    mov eax,1
     mov edi,1
-    lea rsi,[buf+r13]       ; продолжаем с того места, где остановились
+    lea rsi,[buf+r13]
     mov rdx,r12
     syscall
 
     add r13,r12
 
-    mov eax,1               ; перевод строки
+    mov eax,1
     mov edi,1
     lea rsi,[nl]
     mov edx,1

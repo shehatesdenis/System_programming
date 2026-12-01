@@ -4,7 +4,7 @@ public _start
 
 number dq 3363522457
 
-buffer rb 32
+buffer rb 10
 
 _start:
     mov rax,[number]
