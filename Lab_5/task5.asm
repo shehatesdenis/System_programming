@@ -2,7 +2,7 @@ format ELF64
 public _start
 
 section '.bss' writable
-    output_byte rb 1
+    buffer rb 1
 
 section '.text' executable
 _start:
@@ -13,15 +13,15 @@ _start:
     call parse_nonnegative
     test rax, rax
     jle .failure
-    mov r14, rax                ; 1-based starting position k
+    mov r14, rax
 
     mov rsi, [rsp + 40]
     call parse_nonnegative
     test rax, rax
     js .failure
-    mov r15, rax                ; number of steps m
+    mov r15, rax
 
-    mov eax, 2                  ; open(input, O_RDONLY)
+    mov eax, 2
     mov rdi, [rsp + 16]
     xor esi, esi
     syscall
@@ -29,46 +29,105 @@ _start:
     js .failure
     mov r12, rax
 
-    mov eax, 2                  ; open(output, O_WRONLY|O_CREAT|O_TRUNC, 0644)
+    mov eax, 2
     mov rdi, [rsp + 24]
-    mov esi, 577
+    mov esi, 65
     mov edx, 420
     syscall
     test rax, rax
     js .close_input_failure
     mov r13, rax
 
+    sub rsp, 144
+    mov eax, 5
+    mov rdi, r12
+    mov rsi, rsp
+    syscall
+    test rax, rax
+    js .close_both_failure
+    mov r8, [rsp]
+    mov r9, [rsp + 8]
+    mov rbp, [rsp + 48]
+    test rbp, rbp
+    js .close_both_failure
+    mov eax, 5
+    mov rdi, r13
+    mov rsi, rsp
+    syscall
+    test rax, rax
+    js .close_both_failure
+    cmp r8, [rsp]
+    jne .truncate
+    cmp r9, [rsp + 8]
+    je .close_both_failure
+.truncate:
+    add rsp, 144
+    mov eax, 77
+    mov rdi, r13
+    xor esi, esi
+    syscall
+    test rax, rax
+    js .close_both_failure
+
+    test rbp, rbp
+    jz .success
     mov rax, r14
+    cmp rax, rbp
+    ja .bounds
     call emit_at_position
     test eax, eax
     jnz .close_both_failure
-    xor ebx, ebx                ; step j
+.bounds:
+    mov rax, r14
+    dec rax
+    mov rdx, rbp
+    sub rdx, r14
+    cmp rax, rdx
+    cmovl rax, rdx
+    cmp r15, rax
+    cmova r15, rax
+    mov ebx, 1
+    mov rax, r14
+    sub rax, rbp
+    cmp rbx, rax
+    cmovl rbx, rax
 .step_loop:
-    inc rbx
     cmp rbx, r15
     ja .success
     mov rax, r14
     add rax, rbx
     jo .left_position
+    cmp rax, rbp
+    ja .left_position
     call emit_at_position
     test eax, eax
     jnz .close_both_failure
 .left_position:
     mov rax, r14
-    sub rax, rbx                ; k-j (skipped if it is before position 1)
+    sub rax, rbx
     call emit_at_position
     test eax, eax
     jnz .close_both_failure
+    inc rbx
     jmp .step_loop
 
 .success:
+    xor ebx, ebx
     mov eax, 3
     mov rdi, r12
     syscall
+    test rax, rax
+    jns .close_output
+    mov ebx, 1
+.close_output:
     mov eax, 3
     mov rdi, r13
     syscall
-    xor edi, edi
+    test rax, rax
+    jns .closed
+    mov ebx, 1
+.closed:
+    mov edi, ebx
     jmp .exit
 
 .close_both_failure:
@@ -85,31 +144,30 @@ _start:
     mov eax, 60
     syscall
 
-; RAX is the 1-based position. Returns 0 on success or 1 on I/O error.
 emit_at_position:
     test rax, rax
     jle .skip
     dec rax
     mov rsi, rax
-    mov eax, 8                  ; lseek(input, position - 1, SEEK_SET)
+    mov eax, 8
     mov rdi, r12
     xor edx, edx
     syscall
     test rax, rax
     js .failure
 
-    xor eax, eax                ; read(input, &output_byte, 1)
+    xor eax, eax
     mov rdi, r12
-    mov rsi, output_byte
+    mov rsi, buffer
     mov edx, 1
     syscall
     test rax, rax
     js .failure
     jz .skip
 
-    mov eax, 1                  ; write(output, &output_byte, 1)
+    mov eax, 1
     mov rdi, r13
-    mov rsi, output_byte
+    mov rsi, buffer
     mov edx, 1
     syscall
     cmp rax, 1
@@ -123,7 +181,6 @@ emit_at_position:
     mov eax, 1
     ret
 
-; Convert the decimal string at RSI to an integer. Returns -1 if invalid.
 parse_nonnegative:
     xor eax, eax
     cmp byte [rsi], 0

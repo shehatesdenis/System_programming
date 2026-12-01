@@ -1,18 +1,15 @@
 format ELF64
 public _start
 
-section '.data' writable
-    prompt db 'Enter n: '
-    prompt_len = $ - prompt
-    result_msg db 'Count: '
-    result_len = $ - result_msg
-    newline db 10
+prompt db 'Enter n: '
+prompt_len = $ - prompt
+result_msg db 'Count: '
+result_len = $ - result_msg
+newline db 10
 
-section '.bss' writable
-    input rb 128
-    number_buf rb 21
+input rb 21
+number_buf rb 19
 
-section '.text' executable
 _start:
     call read_number
     jc input_error
@@ -67,7 +64,7 @@ read_number:
     cmp byte [rsi], 0
     je .invalid
     inc r8
-    cmp r8, 127
+    cmp r8, 21
     jb .read
     jmp .invalid
 
@@ -135,14 +132,9 @@ skip_whitespace:
     ret
 
 print_number:
-    mov rsi, number_buf + 21
+    mov rsi, number_buf + 19
     mov r9, rsi
     mov ecx, 10
-    xor r8d, r8d
-    test rax, rax
-    jns .convert
-    mov r8d, 1
-    neg rax
 
 .convert:
     xor edx, edx
@@ -152,10 +144,6 @@ print_number:
     mov [rsi], dl
     test rax, rax
     jnz .convert
-    test r8d, r8d
-    jz .write
-    dec rsi
-    mov byte [rsi], '-'
 
 .write:
     mov rdx, r9

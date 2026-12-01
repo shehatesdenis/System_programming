@@ -6,7 +6,7 @@
 #include <string.h>
 
 static int read_n(long long *n) {
-    char input[128];
+    char input[22];
     if (fgets(input, sizeof input, stdin) == NULL) {
         return 0;
     }
