@@ -28,7 +28,7 @@ main:
 
     cmp edi, 2
     jne .usage
-    mov eax, 2                  ; open(argv[1], O_RDONLY)
+    mov eax, 2
     mov rdi, [rsi + 8]
     xor esi, esi
     syscall
@@ -36,7 +36,7 @@ main:
     js .error
     mov r12d, eax
 
-    mov eax, 8                  ; lseek(fd, 0, SEEK_END)
+    mov eax, 8
     mov edi, r12d
     xor esi, esi
     mov edx, 2
@@ -46,13 +46,13 @@ main:
     jz .empty
     mov r13, rax
 
-    mov eax, 8                  ; lseek(fd, 0, SEEK_SET)
+    mov eax, 8
     xor edx, edx
     syscall
     test rax, rax
     js .close_error
 
-    mov eax, 9                  ; mmap(NULL, size, RW, PRIVATE | ANONYMOUS, -1, 0)
+    mov eax, 9
     xor edi, edi
     mov rsi, r13
     mov edx, 3
@@ -87,7 +87,7 @@ main:
     sub r13, r14
     mov r15, r14
 
-    xor edi, edi                ; LC_CTYPE
+    xor edi, edi
     mov rsi, locale_name
     call setlocale
     call initscr
@@ -103,8 +103,8 @@ main:
     mov dword [rsp + 16], 1
 .color:
     mov edi, [rsp + 16]
-    mov esi, edi                ; red, green, yellow, blue, magenta
-    xor edx, edx                ; black background
+    mov esi, edi
+    xor edx, edx
     call init_pair
     test eax, eax
     js .color_error
@@ -127,7 +127,7 @@ main:
     call mbtowc
     test eax, eax
     jg .character
-    mov dword [rsp], 63         ; replace an invalid byte with '?'
+    mov dword [rsp], 63
     mov eax, 1
 
 .character:
@@ -205,6 +205,6 @@ unmap_file:
     ret
 
 locale_name db 0
-usage_msg db 'Usage: ./task1 input.txt', 0
+usage_msg db 'Usage: ./task1.out input.txt', 0
 file_msg db 'Could not read the file', 0
 color_msg db 'Terminal colors are unavailable', 0

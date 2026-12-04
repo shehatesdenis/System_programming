@@ -1,1 +1,13 @@
-abcdefghij
+abcdefghijroot@557d3d4f962e:/system_programming/Lab_5# ./task2.out 5
+root@557d3d4f962e:/system_programming/Lab_5# ./task5.out 5
+root@557d3d4f962e:/system_programming/Lab_5# :�аооврррваороы^C
+root@557d3d4f962e:/system_programming/Lab_5# Connection to 127.0.0.1 closed.
+denisstyka@MacBook-Air-Denis System_programming % ./run_fasm.sh
+system-programming-fasm
+root@5fa2dc7d944b:/system_programming# cd Lab_5
+root@5fa2dc7d944b:/system_programming/Lab_5# ./task2_dop.out input2.txt output2_dop.txt 3
+cat output2_dop.txt
+Wed Dec  2 13:55:33 UTC 2026
+cfiroot@5fa2dc7d944b:/system_programming/Lab_5# Connection to 127.0.0.1 closed.
+denisstyka@MacBook-Air-Denis System_programming % ./run_fasm.sh
+system-programming-fasm

@@ -24,7 +24,7 @@ _start:
 .allocate:
     test r12, r12
     jz usage
-    mov eax, 9                  ; mmap: two stacks followed by the array
+    mov eax, 9
     xor edi, edi
     lea rsi, [r12*8 + 8192]
     mov edx, 3
@@ -47,7 +47,7 @@ _start:
     lea r14, [r13 - 4096]
 
 .clone:
-    mov eax, 56                 ; clone(CLONE_VM | SIGCHLD, child_stack, ...)
+    mov eax, 56
     mov edi, 0x111
     mov rsi, r14
     xor edx, edx
@@ -70,7 +70,7 @@ _start:
 .wait:
     test ebx, ebx
     jz .done
-    mov eax, 61                 ; wait4(-1, &status, 0, NULL)
+    mov eax, 61
     mov rdi, -1
     lea rsi, [rsp - 4]
     xor edx, edx
@@ -167,7 +167,7 @@ exit:
     mov eax, 60
     syscall
 
-usage_msg db 'Usage: ./task2 N (1..2147483647)', 10
+usage_msg db 'Usage: ./task2.out N (1..2147483647)', 10
 usage_len = $ - usage_msg
 failure_msg db 'Could not complete the computation', 10
 failure_len = $ - failure_msg

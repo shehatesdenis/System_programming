@@ -1,10 +1,8 @@
 format ELF64
 public _start
 
-section '.bss' writable
-    buffer rb 1
+buffer rb 1
 
-section '.text' executable
 _start:
     cmp qword [rsp], 4
     jne .failure
@@ -16,7 +14,7 @@ _start:
     mov r14, rax
 
     mov eax, 2
-    mov rdi, [rsp + 16]
+    mov rdi, [rsp + 1]
     xor esi, esi
     syscall
     test rax, rax

@@ -1,10 +1,8 @@
 format ELF64
 public _start
 
-section '.bss' writable
-    buffer rb 1
+buffer rb 1
 
-section '.text' executable
 _start:
     cmp qword [rsp], 5
     jne .failure
