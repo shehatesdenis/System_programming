@@ -10,11 +10,14 @@ extrn start_color
 extrn init_pair
 extrn getmaxy
 extrn getmaxx
+extrn wbkgd
+extrn wmove
 extrn werase
 extrn mvwaddch
 extrn wrefresh
 extrn wtimeout
 extrn wgetch
+extrn napms
 
 COLOR_BLACK = 0
 COLOR_RED = 1
@@ -43,7 +46,7 @@ main:
     mov [window], rax
     call cbreak
     call noecho
-    xor edi, edi
+    mov edi, 1
     call curs_set
 
     call start_color
@@ -64,18 +67,20 @@ main:
 
 .resize:
     mov rdi, [window]
+    mov esi, (2 shl 8) or ' '
+    call wbkgd
+    mov rdi, [window]
     call werase
 
 .restart:
-    ; Inclusive bounds of the unpainted rectangle.
-    xor r12d, r12d               ; top
-    xor r14d, r14d               ; left
+    xor r12d, r12d
+    xor r14d, r14d
     mov rdi, [window]
     call getmaxy
-    lea r13d, [eax - 1]          ; bottom
+    lea r13d, [eax - 1]
     mov rdi, [window]
     call getmaxx
-    lea r15d, [eax - 1]          ; right
+    lea r15d, [eax - 1]
     mov [row], r12d
     mov [column], r14d
 
@@ -133,7 +138,7 @@ main:
     jmp .down
 
 .next_color:
-    xor [color_pair], 3         ; 1 -> 2 -> 1
+    xor [color_pair], 3
     jmp .restart
 
 .handle_key:
@@ -155,21 +160,24 @@ main:
     pop rbp
     ret
 
-; Paint one position and wait for input up to the current step delay.
-; Return 'l' or KEY_RESIZE to the caller when the spiral must stop.
+
 paint_cell:
     sub rsp, 8
     mov rdi, [window]
     mov esi, [row]
     mov edx, [column]
     mov ecx, [color_pair]
-    shl ecx, 8                  ; ncurses COLOR_PAIR attribute
-    or ecx, '.'
+    shl ecx, 8
+    or ecx, ' '
     call mvwaddch
+    mov rdi, [window]
+    mov esi, [row]
+    mov edx, [column]
+    call wmove
     mov rdi, [window]
     call wrefresh
     mov rdi, [window]
-    mov esi, [delay_ms]
+    xor esi, esi
     call wtimeout
     mov rdi, [window]
     call wgetch
@@ -181,6 +189,8 @@ paint_cell:
     jne .continue
     xor [delay_ms], NORMAL_DELAY xor FAST_DELAY
 .continue:
+    mov edi, [delay_ms]
+    call napms
     xor eax, eax
 .return:
     add rsp, 8
