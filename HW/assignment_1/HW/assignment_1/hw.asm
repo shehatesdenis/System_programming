@@ -9,8 +9,6 @@ public count_ends_with_1
 
 public _start
 public free_queue
-public get_heap_end
-public seed_random
 public write_stdout
 public exit_program
 
@@ -40,13 +38,6 @@ write_stdout:
     pop ebx
     ret
 
-get_heap_end:
-    push ebx
-    xor ebx, ebx
-    mov eax, 45
-    int 80h
-    pop ebx
-    ret
 
 init_queue:
     push ebp
@@ -119,10 +110,6 @@ free_queue:
     pop ebp
     ret
 
-seed_random:
-    mov eax, [esp+4]
-    mov [random_state], eax
-    ret
 
 add_to_end:
     push ebp
@@ -154,7 +141,6 @@ remove_from_start:
     je .empty
     mov ecx, 1
 .loop:
-
     cmp ecx, [edx]
     jae .removed
     mov eax, [edx+8+ecx*4]
@@ -248,7 +234,6 @@ count_ends_with_1:
     mov eax, [ebx+8+ecx*4]
     cdq
     idiv edi
-
     cmp edx, 1
     je .match
     cmp edx, -1
@@ -289,7 +274,6 @@ count_primes:
     mov eax, edi
     xor edx, edx
     div ecx
-
     cmp ecx, eax
     ja .prime
     test edx, edx
