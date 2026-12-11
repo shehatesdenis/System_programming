@@ -1,57 +1,41 @@
 format ELF64
 public _start
 
-BUFFER_SIZE = 4096
-MAX_ARGS = 64
+LINE_SIZE = 4096
 
-    path2 db 'Lab_5/task2', 0
-    path5 db 'Lab_5/task5', 0
-    path6 db 'Lab_6/task', 0
-    parent_path2 db '../Lab_5/task2', 0
-    parent_path5 db '../Lab_5/task5', 0
-    parent_path6 db '../Lab_6/task', 0
+path2 db 'Lab_5/task2', 0
+path5 db 'Lab_5/task5', 0
+path6 db 'Lab_6/task', 0
+parent_path2 db '../Lab_5/task2', 0
+parent_path5 db '../Lab_5/task5', 0
+parent_path6 db '../Lab_6/task', 0
+usage db 'Commands: task2 input output k | task5 input output k m | task | exit', 10
+usage_len = $ - usage
+prompt db '> '
+invalid db 'Invalid command or arguments', 10
+invalid_len = $ - invalid
+launch_error db 'Could not start the program', 10
+launch_error_len = $ - launch_error
 
-    prompt db '> '
-    prompt_len = $ - prompt
-    usage db 'Commands: task2 input output k | task5 input output k m | task | exit', 10
-    usage_len = $ - usage
-    invalid_command db 'Invalid command or arguments', 10
-    invalid_len = $ - invalid_command
-    process_error db 'Could not start the program', 10
-    process_error_len = $ - process_error
-
-    sigchld_action dq reap_children, 0x14000000, signal_return, 0
-
-    command rb BUFFER_SIZE
-    arguments rq MAX_ARGS + 1
-    input_byte rb 1
-    foreground rb 1
+line rb LINE_SIZE
+arguments rq 6
+input_byte rb 1
 
 _start:
     mov rax, [rsp]
     lea r15, [rsp + rax*8 + 16]
-
-    mov eax, 13
-    mov edi, 17
-    mov rsi, sigchld_action
-    xor edx, edx
-    mov r10d, 8
-    syscall
-    test rax, rax
-    js .failure
-
     mov edi, 1
     mov rsi, usage
     mov edx, usage_len
     call write_message
 
 .next_command:
+    call reap_children
     mov edi, 1
     mov rsi, prompt
-    mov edx, prompt_len
+    mov edx, 2
     call write_message
     xor ebx, ebx
-    xor r14d, r14d
 
 .read_line:
     xor eax, eax
@@ -63,109 +47,99 @@ _start:
     je .read_line
     test rax, rax
     js .failure
-    jz .end_of_input
-
-    mov al, [input_byte]
-    cmp al, 10
+    jz .end_input
+    cmp byte [input_byte], 10
     je .parse
-    cmp ebx, BUFFER_SIZE - 1
+    cmp ebx, LINE_SIZE - 1
     jae .read_line
-    mov [command + rbx], al
+    mov al, [input_byte]
+    mov [line + rbx], al
     inc ebx
     jmp .read_line
 
-.end_of_input:
-    mov r14d, 1
+.end_input:
     test ebx, ebx
     jz .finish
 
 .parse:
-    cmp ebx, BUFFER_SIZE - 1
-    jae .invalid
-    mov byte [command + rbx], 0
-    mov rsi, command
+    cmp ebx, LINE_SIZE - 1
+    jae .bad_command
+    mov byte [line + rbx], 0
+    mov rsi, line
     xor ecx, ecx
 
 .skip_spaces:
-    mov al, [rsi]
-    test al, al
-    jz .parsed
-    cmp al, ' '
-    ja .argument
+    cmp byte [rsi], 0
+    je .ready
+    cmp byte [rsi], ' '
+    ja .word
     inc rsi
     jmp .skip_spaces
 
-.argument:
-    cmp ecx, MAX_ARGS
-    jae .invalid
+.word:
+    cmp ecx, 5
+    jae .bad_command
     mov [arguments + rcx*8], rsi
     inc ecx
 
-.scan_argument:
+.scan_word:
     inc rsi
-    mov al, [rsi]
-    test al, al
-    jz .parsed
-    cmp al, ' '
-    ja .scan_argument
+    cmp byte [rsi], 0
+    je .ready
+    cmp byte [rsi], ' '
+    ja .scan_word
     mov byte [rsi], 0
     inc rsi
     jmp .skip_spaces
 
-.parsed:
+.ready:
     mov qword [arguments + rcx*8], 0
     test ecx, ecx
-    jz .continue
+    jz .next_command
     mov rsi, [arguments]
-    cmp dword [rsi], 'task'
-    je .task
     cmp dword [rsi], 'exit'
-    jne .invalid
-    cmp byte [rsi + 4], 0
-    jne .invalid
-    cmp ecx, 1
-    je .finish
-    jmp .invalid
-
-.task:
+    je .exit_command
+    cmp dword [rsi], 'task'
+    jne .bad_command
+    xor r14d, r14d
     cmp byte [rsi + 4], 0
     je .lab6
     cmp byte [rsi + 5], 0
-    jne .invalid
+    jne .bad_command
     cmp byte [rsi + 4], '2'
     je .lab5_task2
     cmp byte [rsi + 4], '5'
-    jne .invalid
+    jne .bad_command
     cmp ecx, 5
-    jne .invalid
+    jne .bad_command
     mov r12, path5
     mov r13, parent_path5
     jmp .launch
 
 .lab5_task2:
     cmp ecx, 4
-    jne .invalid
+    jne .bad_command
     mov r12, path2
     mov r13, parent_path2
     jmp .launch
 
 .lab6:
     cmp ecx, 1
-    jne .invalid
+    jne .bad_command
     mov r12, path6
     mov r13, parent_path6
-    mov byte [foreground], 1
+    mov r14d, 1
 
 .launch:
     mov eax, 57
     syscall
     test rax, rax
-    js .launch_error
+    js .start_error
     jz .child
-    cmp byte [foreground], 0
-    je .continue
-
+    test r14d, r14d
+    jz .next_command
     mov rdi, rax
+
 .wait_foreground:
     mov eax, 61
     xor esi, esi
@@ -174,9 +148,7 @@ _start:
     syscall
     cmp rax, -4
     je .wait_foreground
-    mov byte [foreground], 0
-    call reap_children
-    jmp .continue
+    jmp .next_command
 
 .child:
     mov rdi, r12
@@ -185,32 +157,34 @@ _start:
     jne .child_error
     mov rdi, r13
     call exec_program
+
 .child_error:
     mov edi, 2
-    mov rsi, process_error
-    mov edx, process_error_len
+    mov rsi, launch_error
+    mov edx, launch_error_len
     call write_message
     mov edi, 127
     jmp exit
 
-.launch_error:
-    mov byte [foreground], 0
-    call reap_children
+.start_error:
     mov edi, 2
-    mov rsi, process_error
-    mov edx, process_error_len
+    mov rsi, launch_error
+    mov edx, launch_error_len
     call write_message
-    jmp .continue
+    jmp .next_command
 
-.invalid:
+.exit_command:
+    cmp byte [rsi + 4], 0
+    jne .bad_command
+    cmp ecx, 1
+    je .finish
+
+.bad_command:
     mov edi, 2
-    mov rsi, invalid_command
+    mov rsi, invalid
     mov edx, invalid_len
     call write_message
-
-.continue:
-    test r14d, r14d
-    jz .next_command
+    jmp .next_command
 
 .finish:
     mov eax, 61
@@ -245,9 +219,6 @@ write_message:
     ret
 
 reap_children:
-    cmp byte [foreground], 0
-    jne .done
-.wait:
     mov eax, 61
     mov rdi, -1
     xor esi, esi
@@ -255,10 +226,5 @@ reap_children:
     xor r10d, r10d
     syscall
     test rax, rax
-    jg .wait
-.done:
+    jg reap_children
     ret
-
-signal_return:
-    mov eax, 15
-    syscall

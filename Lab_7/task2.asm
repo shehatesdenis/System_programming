@@ -4,7 +4,8 @@ public _start
 COUNT = 669
 ARRAY_SIZE = COUNT * 4
 THREADS = 4
-STACK_SIZE = 8192
+STACK_SIZE = 4096
+PRINT_SIZE = 27
 CLONE_FLAGS = 0x310900
 
     workers dq most_common_digit, fifth_after_min, third_quartile, count_primes
@@ -30,23 +31,21 @@ _start:
     cmp rax, rdi
     jne .error
 
-    mov rsi, [numbers]
-    mov edx, ARRAY_SIZE
+    mov r12, [numbers]
+    mov r13d, ARRAY_SIZE
 
 .random:
     mov eax, 318
-    mov rdi, rsi
-    mov esi, edx
+    mov rdi, r12
+    mov rsi, r13
     xor edx, edx
     syscall
-    mov edx, esi
-    mov rsi, rdi
     cmp rax, -4
     je .random
     test rax, rax
     jle .error
-    add rsi, rax
-    sub edx, eax
+    add r12, rax
+    sub r13, rax
     jnz .random
 
     mov rsi, [numbers]
@@ -255,8 +254,8 @@ count_primes:
     jmp print_number
 
 print_number:
-    sub rsp, 64
-    lea r8, [rsp + 64]
+    sub rsp, PRINT_SIZE
+    lea r8, [rsp + PRINT_SIZE]
     dec r8
     mov byte [r8], 10
     mov ecx, 10
@@ -289,8 +288,8 @@ print_number:
     mov eax, 1
     mov edi, 1
     mov rsi, r8
-    lea rdx, [rsp + 64]
+    lea rdx, [rsp + PRINT_SIZE]
     sub rdx, r8
     syscall
-    add rsp, 64
+    add rsp, PRINT_SIZE
     ret
