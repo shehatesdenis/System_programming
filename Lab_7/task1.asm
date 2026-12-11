@@ -4,7 +4,6 @@ public _start
 BUFFER_SIZE = 4096
 MAX_ARGS = 64
 
-section '.data' writable
     path2 db 'Lab_5/task2', 0
     path5 db 'Lab_5/task5', 0
     path6 db 'Lab_6/task', 0
@@ -23,19 +22,16 @@ section '.data' writable
 
     sigchld_action dq reap_children, 0x14000000, signal_return, 0
 
-section '.bss' writable
     command rb BUFFER_SIZE
     arguments rq MAX_ARGS + 1
     input_byte rb 1
     foreground rb 1
 
-section '.text' executable
 _start:
-    ; envp is after argv and its terminating NULL.
     mov rax, [rsp]
     lea r15, [rsp + rax*8 + 16]
 
-    mov eax, 13                 ; rt_sigaction(SIGCHLD, &sigchld_action, NULL, 8)
+    mov eax, 13
     mov edi, 17
     mov rsi, sigchld_action
     xor edx, edx
@@ -58,7 +54,7 @@ _start:
     xor r14d, r14d
 
 .read_line:
-    xor eax, eax                ; read one byte, leaving later lines for Lab 6
+    xor eax, eax
     xor edi, edi
     mov rsi, input_byte
     mov edx, 1
@@ -161,7 +157,7 @@ _start:
     mov byte [foreground], 1
 
 .launch:
-    mov eax, 57                 ; fork
+    mov eax, 57
     syscall
     test rax, rax
     js .launch_error
@@ -169,10 +165,9 @@ _start:
     cmp byte [foreground], 0
     je .continue
 
-    ; Lab 6 uses the terminal, so wait for it before reading another command.
     mov rdi, rax
 .wait_foreground:
-    mov eax, 61                 ; wait4(pid, NULL, 0, NULL)
+    mov eax, 61
     xor esi, esi
     xor edx, edx
     xor r10d, r10d
@@ -186,7 +181,7 @@ _start:
 .child:
     mov rdi, r12
     call exec_program
-    cmp rax, -2                 ; try the path relative to Lab_7 on ENOENT
+    cmp rax, -2
     jne .child_error
     mov rdi, r13
     call exec_program
@@ -218,7 +213,7 @@ _start:
     jz .next_command
 
 .finish:
-    mov eax, 61                 ; wait for any remaining Lab 5 jobs
+    mov eax, 61
     mov rdi, -1
     xor esi, esi
     xor edx, edx
@@ -238,7 +233,7 @@ exit:
     syscall
 
 exec_program:
-    mov eax, 59                 ; execve(path, argv, envp)
+    mov eax, 59
     mov rsi, arguments
     mov rdx, r15
     syscall
@@ -253,7 +248,7 @@ reap_children:
     cmp byte [foreground], 0
     jne .done
 .wait:
-    mov eax, 61                 ; wait4(-1, NULL, WNOHANG, NULL)
+    mov eax, 61
     mov rdi, -1
     xor esi, esi
     mov edx, 1
@@ -265,5 +260,5 @@ reap_children:
     ret
 
 signal_return:
-    mov eax, 15                 ; rt_sigreturn
+    mov eax, 15
     syscall

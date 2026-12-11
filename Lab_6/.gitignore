@@ -2,3 +2,5 @@
 /task
 /task.out
 /.fuse_hidden*
+/task_dop.o
+/task_dop.out

@@ -5,9 +5,8 @@ COUNT = 669
 ARRAY_SIZE = COUNT * 4
 THREADS = 4
 STACK_SIZE = 8192
-CLONE_FLAGS = 0x310900          ; VM | SIGHAND | THREAD | PARENT_SETTID | CHILD_CLEARTID
+CLONE_FLAGS = 0x310900
 
-section '.data' writable
     workers dq most_common_digit, fifth_after_min, third_quartile, count_primes
     digit_msg db 'Most common digit: ', 0
     fifth_msg db 'Fifth after minimum: ', 0
@@ -16,20 +15,17 @@ section '.data' writable
     error_msg db 'Could not complete the computation', 10
     error_len = $ - error_msg
 
-section '.bss' writable align 16
     numbers rq 1
     tids rd THREADS
-    align 16
-    stacks rb THREADS * STACK_SIZE
+    stacks rb THREADS * STACK_SIZE + 15
 
-section '.text' executable
 _start:
-    mov eax, 12                 ; brk(0): current end of the heap
+    mov eax, 12
     xor edi, edi
     syscall
     mov [numbers], rax
     lea rdi, [rax + ARRAY_SIZE]
-    mov eax, 12                 ; brk(numbers + ARRAY_SIZE)
+    mov eax, 12
     syscall
     cmp rax, rdi
     jne .error
@@ -38,7 +34,7 @@ _start:
     mov edx, ARRAY_SIZE
 
 .random:
-    mov eax, 318                ; getrandom
+    mov eax, 318
     mov rdi, rsi
     mov esi, edx
     xor edx, edx
@@ -61,7 +57,7 @@ _start:
     mov eax, [rsi]
     xor edx, edx
     div r8d
-    inc edx                     ; range 1..10000
+    inc edx
     mov [rsi], edx
     add rsi, 4
     loop .limit_number
@@ -69,12 +65,13 @@ _start:
     xor ebx, ebx
     xor r14d, r14d
     mov r12, tids
-    mov r13, stacks + STACK_SIZE
+    lea r13, [stacks + STACK_SIZE + 15]
+    and r13, -16
 
 .create_thread:
     mov rax, [workers + rbx*8]
     mov [r13 - 8], rax
-    mov eax, 56                 ; clone(flags, stack, parent_tid, child_tid, tls)
+    mov eax, 56
     mov edi, CLONE_FLAGS
     lea rsi, [r13 - 8]
     lea rdx, [r12 + rbx*4]
@@ -101,10 +98,10 @@ _start:
     js .finished
 
 .wait_thread:
-    mov edx, [rdi]              ; kernel clears the TID on thread exit
+    mov edx, [rdi]
     test edx, edx
     jz .thread_done
-    mov eax, 202                ; futex(tid, FUTEX_WAIT, expected_tid, NULL)
+    mov eax, 202
     xor esi, esi
     xor r10d, r10d
     syscall
@@ -135,7 +132,7 @@ _start:
     mov edi, 1
 
 exit:
-    mov eax, 60                 ; sys_exit ends just the calling thread
+    mov eax, 60
     syscall
 
 most_common_digit:
@@ -180,7 +177,7 @@ most_common_digit:
     jmp print_number
 
 fifth_after_min:
-    mov edi, 5                  ; index 5 in the sorted array (0-based)
+    mov edi, 5
     mov rsi, fifth_msg
     jmp sorted_value
 
@@ -188,7 +185,6 @@ third_quartile:
     mov edi, (3 * COUNT + 3) / 4 - 1
     mov rsi, quartile_msg
 
-; Sort a private copy on the thread's stack and print the given element.
 sorted_value:
     mov r8d, edi
     mov r9, rsi
@@ -258,7 +254,6 @@ count_primes:
     mov rsi, primes_msg
     jmp print_number
 
-; Print the label at RSI and unsigned number in EAX in a single write.
 print_number:
     sub rsp, 64
     lea r8, [rsp + 64]
