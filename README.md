@@ -17,12 +17,12 @@
 
 Запусти Docker и из корня проекта открой [run_fasm.cmd](run_fasm.cmd) в Windows или выполни `bash run_fasm.sh` в macOS и Linux.
 
-Внутри контейнера собери [example.asm](Lab_1/example.asm) и открой программу в отладчике.
+Пример использует 32-битный формат ELF. Внутри контейнера собери и скомпонуй [example.asm](Lab_1/example.asm) и открой программу в отладчике.
 
 ```sh
 cd Lab_1
-fasm example.asm example
-chmod +x example
+fasm example.asm example.o
+ld -m elf_i386 -o example example.o
 gdb ./example
 ```
 
