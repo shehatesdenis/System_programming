@@ -1,0 +1,59 @@
+Games: 8 X wins + 8 O wins + draw + invalid input + EOF/disconnect + bad peer moves: OK
+Demo (server):
+Waiting on TCP port 39023; server=X, client=O
+1 2 3
+4 5 6
+7 8 9
+Your move (1..9):
+Invalid move; enter one free cell number.
+Your move (1..9):
+Invalid move; enter one free cell number.
+Your move (1..9):
+Invalid move; enter one free cell number.
+Your move (1..9):
+Invalid move; enter one free cell number.
+Your move (1..9):
+Invalid move; enter one free cell number.
+Your move (1..9):
+X 2 3
+4 5 6
+7 8 9
+X 2 3
+O 5 6
+7 8 9
+Your move (1..9):
+Invalid move; enter one free cell number.
+Your move (1..9):
+X X 3
+O 5 6
+7 8 9
+X X 3
+O O 6
+7 8 9
+Your move (1..9):
+X X X
+O O 6
+7 8 9
+Winner: X
+
+x              eps       n       sum               actual error
+0.628318530718  1e-02       2  -0.731762745781  7.992e-03
+0.628318530718  1e-03       7  -0.724157311348  3.863e-04
+0.628318530718  1e-04      12  -0.723856924451  8.594e-05
+1.000000000000  1e-02       4  -0.575192575020  2.726e-03
+1.000000000000  1e-03      17  -0.572929749586  4.627e-04
+1.000000000000  1e-04      23  -0.572427096373  3.994e-05
+1.570796326795  1e-02       6  -0.215277777778  9.661e-03
+1.570796326795  1e-03      22  -0.206556659605  9.399e-04
+1.570796326795  1e-04      70  -0.205715886095  9.913e-05
+2.500000000000  1e-02       5   0.741190224863  1.157e-03
+2.500000000000  1e-03      19   0.739210427087  8.225e-04
+2.500000000000  1e-04      29   0.739992225693  4.074e-05
+3.100000000000  1e-02      16   1.570691746215  9.341e-03
+3.100000000000  1e-03      20   1.579216486729  8.165e-04
+3.100000000000  1e-04      85   1.580076427337  4.346e-05
+3.141592653590  1e-02     100   1.634983900185  9.950e-03
+3.141592653590  1e-03    1000   1.643934566682  9.995e-04
+3.141592653590  1e-04   10000   1.644834071848  1.000e-04
+Series: 18 cases, independent 60-digit reference and first-hit N: OK
+Argument validation: OK
