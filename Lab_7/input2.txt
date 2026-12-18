@@ -1,0 +1,126 @@
+root@e8fc50db7257:/system_programming/RK2# fasm task2.asm
+objcopy --set-section-flags .flat=alloc,load,readonly,code,contents task2.o
+ld task2.o -o task2.out
+./task2.out 7
+flat assembler  version 1.73.27  (16384 kilobytes memory)
+3 passes, 1096 bytes.
+7 12 5 8 0 4 1
+root@e8fc50db7257:/system_programming/RK2#
+ *  History restored
+
+denisstyka@MacBook-Air-Denis System_programming % ./run_fasm.sh
+WARN[0000] already running, ignoring
+denisstyka@MacBook-Air-Denis System_programming % ./run_fasm.sh
+WARN[0000] already running, ignoring
+denisstyka@MacBook-Air-Denis System_programming % ./run_fasm.sh
+WARN[0000] already running, ignoring
+denisstyka@MacBook-Air-Denis System_programming % docker ps
+failed to connect to the docker API at unix:///Users/denisstyka/.docker/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /Users/denisstyka/.docker/run/docker.sock: connect: no such file or directory
+denisstyka@MacBook-Air-Denis System_programming % docker ps
+CONTAINER ID   IMAGE                            COMMAND                  CREATED        STATUS         PORTS                                         NAMES
+308cd5111d85   moby/buildkit:buildx-stable-1    "/usr/bin/buildkitd-…"   2 months ago   Up 6 seconds                                                 buildx_buildkit_happy_bouman0
+abb52022eb2b   28a898719c18                     "/usr/bin/buildkitd-…"   3 months ago   Up 6 seconds                                                 buildx_buildkit_ecstatic_fermi0
+1810ad4be095   start-lab-wildcard-3-start-lab   "docker-entrypoint.s…"   4 months ago   Up 6 seconds   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp   start-lab
+denisstyka@MacBook-Air-Denis System_programming % docker run system-programming-fasm
+WARNING: The requested image's platform (linux/amd64) does not match the detected host platform (linux/arm64/v8.5) and no specific platform was requested
+denisstyka@MacBook-Air-Denis System_programming % ./run_fasm.sh
+system-programming-fasm
+root@00fa63a66ee3:/system_programming# cd Lab_6
+root@00fa63a66ee3:/system_programming/Lab_6# ./task
+root@00fa63a66ee3:/system_programming/Lab_6# ./task
+root@00fa63a66ee3:/system_programming/Lab_6# ^C
+root@00fa63a66ee3:/system_programming/Lab_6#
+root@00fa63a66ee3:/system_programming/Lab_6# ./task.out
+root@00fa63a66ee3:/system_programming/Lab_6# ./task.out
+root@00fa63a66ee3:/system_programming/Lab_6# exit
+exit
+denisstyka@MacBook-Air-Denis System_programming % git add .
+denisstyka@MacBook-Air-Denis System_programming % git commit -m "6 lab update"
+[main 549315f] 6 lab update
+ 7 files changed, 300 insertions(+), 24 deletions(-)
+ create mode 100644 HW/.DS_Store
+ create mode 100644 HW/assignment_1/.DS_Store
+ create mode 100644 HW/assignment_1/HW/.DS_Store
+denisstyka@MacBook-Air-Denis System_programming % git push
+Enumerating objects: 21, done.
+Counting objects: 100% (21/21), done.
+Delta compression using up to 10 threads
+Compressing objects: 100% (11/11), done.
+Writing objects: 100% (12/12), 14.92 KiB | 14.92 MiB/s, done.
+Total 12 (delta 4), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (4/4), completed with 3 local objects.
+To https://github.com/shehatesdenis/System_programming.git
+   d207ae1..549315f  main -> main
+denisstyka@MacBook-Air-Denis System_programming %
+ *  History restored
+
+denisstyka@MacBook-Air-Denis System_programming % ./run_fasm.sh
+system-programming-fasm
+root@0e8fc627bae5:/system_programming# cd Lab_6
+root@0e8fc627bae5:/system_programming/Lab_6# ./task.out
+root@0e8fc627bae5:/system_programming/Lab_6# ./task.out
+root@0e8fc627bae5:/system_programming/Lab_6
+root@0e8fc627bae5:/system_programming/Lab_6# ./task_dop.out
+root@0e8fc627bae5:/system_programming/Lab_6#
+ *  History restored
+
+denisstyka@MacBook-Air-Denis System_programming % git add .
+denisstyka@MacBook-Air-Denis System_programming % git commit -m "refactored lab7"
+[main 5408e9e] refactored lab7
+ 11 files changed, 1140 insertions(+), 38 deletions(-)
+ create mode 100644 Lab_6/task_dop.asm
+ create mode 100644 Lab_7/input2.txt
+ create mode 100644 Lab_7/input5.txt
+ create mode 100644 Lab_7/output2.txt
+ create mode 100644 Lab_7/output5.txt
+denisstyka@MacBook-Air-Denis System_programming % git push
+Enumerating objects: 23, done.
+Counting objects: 100% (23/23), done.
+Delta compression using up to 10 threads
+Compressing objects: 100% (10/10), done.
+Writing objects: 100% (15/15), 8.62 KiB | 8.62 MiB/s, done.
+Total 15 (delta 4), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (4/4), completed with 4 local objects.
+To https://github.com/shehatesdenis/System_programming.git
+   5b1ad53..5408e9e  main -> main
+denisstyka@MacBook-Air-Denis System_programming % git add .
+denisstyka@MacBook-Air-Denis System_programming % git commit -m "lab7 v3"
+[main ed7e67b] lab7 v3
+ 7 files changed, 183 insertions(+), 267 deletions(-)
+ delete mode 100644 Lab_7/input2.txt
+ delete mode 100644 Lab_7/input5.txt
+ delete mode 100644 Lab_7/output2.txt
+ delete mode 100644 Lab_7/output5.txt
+denisstyka@MacBook-Air-Denis System_programming % git push
+Enumerating objects: 11, done.
+Counting objects: 100% (11/11), done.
+Delta compression using up to 10 threads
+Compressing objects: 100% (6/6), done.
+Writing objects: 100% (6/6), 2.70 KiB | 2.70 MiB/s, done.
+Total 6 (delta 4), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (4/4), completed with 4 local objects.
+To https://github.com/shehatesdenis/System_programming.git
+   5408e9e..ed7e67b  main -> main
+denisstyka@MacBook-Air-Denis System_programming %
+ *  History restored
+
+denisstyka@MacBook-Air-Denis System_programming % ./run_fasm.sh
+system-programming-fasm
+root@7f992973bdfd:/system_programming# cd Lab_7
+root@7f992973bdfd:/system_programming/Lab_7# ./task1.out
+Commands: task2 input output k | task5 input output k m | task | exit
+> task2 input2.txt output2.txt 3
+> task5 input5.txt output5.txt 5 4
+> exit
+Invalid command or arguments
+> task2 input2.txt output2.txt 3
+task5 input5.txt output5.txt 5 4
+exit> >
+root@7f992973bdfd:/system_programming/Lab_7# ./task1.out
+Commands: task2 input output k | task5 input output k m | task | exit
+> task2 input2.txt output2.txt 3
+> task5 input5.txt output5.txt 5 4
+> exit
+root@7f992973bdfd:/system_programming/Lab_7# ./task1.out
+Commands: task2 input output k | task2 input k m symbol
+          task5 input output k m | task5 terminal.txt | task | exit

@@ -14,7 +14,7 @@ _start:
     mov r14, rax
 
     mov eax, 2
-    mov rdi, [rsp + 1]
+    mov rdi, [rsp + 16]
     xor esi, esi
     syscall
     test rax, rax
